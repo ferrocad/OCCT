@@ -1010,6 +1010,12 @@ void BRepOffset_MakeOffset::MakeOffsetShape(const Message_ProgressRange& theRang
   // Unwinding 3D.
   //--------------
   SelectShells();
+  if (myOffsetShape.IsNull())
+  {
+    // occt-robust: select-shells-null: Deboucle3D dropped every shell.
+    myError = BRepOffset_NullOffset;
+    return;
+  }
   //----------------------------------
   // Remove INTERNAL edges if necessary
   //----------------------------------
@@ -3795,6 +3801,8 @@ void BRepOffset_MakeOffset::MakeSolid(const Message_ProgressRange& theRange)
 {
   if (myOffsetShape.IsNull())
   {
+    // occt-robust: make-solid-null
+    myError = BRepOffset_NullOffset;
     return;
   }
 
