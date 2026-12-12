@@ -873,21 +873,28 @@ bool BOPTools_AlgoTools::IsInternalFace(
     }
   } // for(; aExp.More(); aExp.Next()) {
   //
-  if (aExp.More() && iRet != 2)
+  if (aExp.More() && iRet == 0)
   {
-    return iRet == 1;
+    return false;
   }
   //
   //========================================
   // 2. Classify face using classifier
   //
+  // occt-robust: internal-face-classifier
+  // The angle method can pick the face itself as the face "off" the solid
+  // even when the face only touches the solid along an existing edge (for
+  // example two tangent tori whose seams coincide). In that case it reports
+  // an external face as internal. Corroborate every angle-based IN with the
+  // classifier. A face lying exactly on the boundary (ON) is still internal.
+  const bool bAngleIN = (iRet == 1);
   TopAbs_State                                                  aState;
   NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> aBounds;
   //
   TopExp::MapShapes(theSolid, TopAbs_EDGE, aBounds);
   //
   aState = BOPTools_AlgoTools::ComputeState(theFace, theSolid, theTol, aBounds, theContext);
-  return aState == TopAbs_IN;
+  return aState == TopAbs_IN || (bAngleIN && aState == TopAbs_ON);
 }
 
 //=================================================================================================
