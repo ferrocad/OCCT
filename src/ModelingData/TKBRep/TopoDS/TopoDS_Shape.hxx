@@ -19,7 +19,8 @@
 
 #include <Standard_DomainError.hxx>
 #include <Standard_Handle.hxx>
-#include <TopLoc_Location.hxx>
+#include <Standard_NullObject.hxx>
+#include <TopLoc_Location.hxx> // occt-robust: include-null-object
 #include <TopoDS_TShape.hxx>
 #include <Standard_HashUtils.hxx>
 
@@ -136,55 +137,142 @@ public:
   //! Returns the value of the TopAbs_ShapeEnum
   //! enumeration that corresponds to this shape, for
   //! example VERTEX, EDGE, and so on. The shape must not be null.
-  TopAbs_ShapeEnum ShapeType() const { return myTShape->ShapeType(); }
+  //! Exceptions
+  //! Standard_NullObject if this shape is null.
+  TopAbs_ShapeEnum ShapeType() const
+  {
+    // occt-robust: guard-ShapeType()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::ShapeType()");
+    return myTShape->ShapeType();
+  }
 
   //! Returns the free flag.
-  bool Free() const { return myTShape->Free(); }
+  bool Free() const
+  {
+    // occt-robust: guard-Free()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Free()");
+    return myTShape->Free();
+  }
 
   //! Sets the free flag.
-  void Free(bool theIsFree) { myTShape->Free(theIsFree); }
+  void Free(bool theIsFree)
+  {
+    // occt-robust: guard-Free(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Free(bool)");
+    myTShape->Free(theIsFree);
+  }
 
   //! Returns the locked flag.
-  bool Locked() const { return myTShape->Locked(); }
+  bool Locked() const
+  {
+    // occt-robust: guard-Locked()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Locked()");
+    return myTShape->Locked();
+  }
 
   //! Sets the locked flag.
-  void Locked(bool theIsLocked) { myTShape->Locked(theIsLocked); }
+  void Locked(bool theIsLocked)
+  {
+    // occt-robust: guard-Locked(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Locked(bool)");
+    myTShape->Locked(theIsLocked);
+  }
 
   //! Returns the modification flag.
-  bool Modified() const { return myTShape->Modified(); }
+  bool Modified() const
+  {
+    // occt-robust: guard-Modified()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Modified()");
+    return myTShape->Modified();
+  }
 
   //! Sets the modification flag.
-  void Modified(bool theIsModified) { myTShape->Modified(theIsModified); }
+  void Modified(bool theIsModified)
+  {
+    // occt-robust: guard-Modified(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Modified(bool)");
+    myTShape->Modified(theIsModified);
+  }
 
   //! Returns the checked flag.
-  bool Checked() const { return myTShape->Checked(); }
+  bool Checked() const
+  {
+    // occt-robust: guard-Checked()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Checked()");
+    return myTShape->Checked();
+  }
 
   //! Sets the checked flag.
-  void Checked(bool theIsChecked) { myTShape->Checked(theIsChecked); }
+  void Checked(bool theIsChecked)
+  {
+    // occt-robust: guard-Checked(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Checked(bool)");
+    myTShape->Checked(theIsChecked);
+  }
 
   //! Returns the orientability flag.
-  bool Orientable() const { return myTShape->Orientable(); }
+  bool Orientable() const
+  {
+    // occt-robust: guard-Orientable()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Orientable()");
+    return myTShape->Orientable();
+  }
 
   //! Sets the orientability flag.
-  void Orientable(const bool theIsOrientable) { myTShape->Orientable(theIsOrientable); }
+  void Orientable(const bool theIsOrientable)
+  {
+    // occt-robust: guard-Orientable(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Orientable(bool)");
+    myTShape->Orientable(theIsOrientable);
+  }
 
   //! Returns the closedness flag.
-  bool Closed() const { return myTShape->Closed(); }
+  bool Closed() const
+  {
+    // occt-robust: guard-Closed()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Closed()");
+    return myTShape->Closed();
+  }
 
   //! Sets the closedness flag.
-  void Closed(bool theIsClosed) { myTShape->Closed(theIsClosed); }
+  void Closed(bool theIsClosed)
+  {
+    // occt-robust: guard-Closed(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Closed(bool)");
+    myTShape->Closed(theIsClosed);
+  }
 
   //! Returns the infinity flag.
-  bool Infinite() const { return myTShape->Infinite(); }
+  bool Infinite() const
+  {
+    // occt-robust: guard-Infinite()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Infinite()");
+    return myTShape->Infinite();
+  }
 
   //! Sets the infinity flag.
-  void Infinite(bool theIsInfinite) { myTShape->Infinite(theIsInfinite); }
+  void Infinite(bool theIsInfinite)
+  {
+    // occt-robust: guard-Infinite(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Infinite(bool)");
+    myTShape->Infinite(theIsInfinite);
+  }
 
   //! Returns the convexness flag.
-  bool Convex() const { return myTShape->Convex(); }
+  bool Convex() const
+  {
+    // occt-robust: guard-Convex()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Convex()");
+    return myTShape->Convex();
+  }
 
   //! Sets the convexness flag.
-  void Convex(bool theIsConvex) { myTShape->Convex(theIsConvex); }
+  void Convex(bool theIsConvex)
+  {
+    // occt-robust: guard-Convex(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Convex(bool)");
+    myTShape->Convex(theIsConvex);
+  }
 
   //! Multiplies the Shape location by thePosition.
   //! @param thePosition the transformation to apply.
@@ -288,7 +376,12 @@ public:
   //! Replace <me> by a new Shape with the same
   //! Orientation and Location and a new TShape with the
   //! same geometry and no sub-shapes.
-  void EmptyCopy() { myTShape = myTShape->EmptyCopy(); }
+  void EmptyCopy()
+  {
+    // occt-robust: guard-EmptyCopy()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::EmptyCopy()");
+    myTShape = myTShape->EmptyCopy();
+  }
 
   //! Returns a new Shape with the same Orientation and
   //! Location and a new TShape with the same geometry
