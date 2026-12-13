@@ -23,13 +23,12 @@
 // If compliance cannot be established, stop and tell the user which OCCT
 // code is involved and which license requirement needs to be resolved.
 
-#include <algorithm>
-#include <cmath>
+#include <ProjLib_CompProjectedCurve.hxx>
+
 #include <Geom_Curve.hxx>
 #include <Geom_Surface.hxx>
 #include <gp.hxx>
 #include <Standard_ConstructionError.hxx>
-
 #include <Approx_CurveOnSurface.hxx>
 #include <Extrema_ExtCS.hxx>
 #include <Extrema_ExtPS.hxx>
@@ -43,7 +42,6 @@
 #include <gp_Vec2d.hxx>
 #include <gp_XY.hxx>
 #include <Precision.hxx>
-#include <ProjLib_CompProjectedCurve.hxx>
 #include <ProjLib_HCompProjectedCurve.hxx>
 #include <ProjLib_PrjResolve.hxx>
 #include <Standard_DomainError.hxx>
@@ -63,6 +61,9 @@
 #include <Geom2dAdaptor_Curve.hxx>
 #include <Extrema_ExtCC.hxx>
 #include <NCollection_DynamicArray.hxx>
+
+#include <algorithm>
+#include <cmath>
 
 #define FuncTol 1.e-10
 
@@ -395,6 +396,11 @@ static void DichExactBound(gp_Pnt&                               Sol,
   while (fabs(Sol.X() - aNotSol) > Tol)
   {
     t = (Sol.X() + aNotSol) / 2;
+    // Keep the last solution when the interval has no representable midpoint.
+    if (t == Sol.X() || t == aNotSol)
+    {
+      break;
+    }
     aPrjPS.Perform(t,
                    U0,
                    V0,
@@ -609,19 +615,18 @@ void ProjLib_CompProjectedCurve::Init()
   NCollection_DynamicArray<double> aSplits;
   aSplits.Clear();
 
-  double Tol; // Tolerance for ExactBound
-  int    i, Nend = 0, aSplitIdx = 0;
-  bool   FromLastU = false, isSplitsComputed = false;
+  int  i, Nend = 0, aSplitIdx = 0;
+  bool FromLastU = false, isSplitsComputed = false;
 
-  constexpr double aTolExt = Precision::PConfusion();
-  Extrema_ExtCS    CExt(*myCurve, *mySurface, aTolExt, aTolExt);
-  if (CExt.IsDone() && CExt.NbExt())
+  Extrema_ExtCS CExt;
+  // Extrema seed the walk only for a distance-limited projection.
+  // Extrusion extrema are unsuitable for the distance test.
+  if (myMaxDist > 0.0 && mySurface->GetType() != GeomAbs_SurfaceOfExtrusion)
   {
-    // Search for the minimum solution.
-    // Avoid usage of extrema result that can be wrong for extrusion.
-    if (myMaxDist > 0 &&
-
-        mySurface->GetType() != GeomAbs_SurfaceOfExtrusion)
+    constexpr double aTolExt = Precision::PConfusion();
+    CExt.Initialize(*mySurface, aTolExt, aTolExt);
+    CExt.Perform(*myCurve, myCurve->FirstParameter(), myCurve->LastParameter());
+    if (CExt.IsDone() && CExt.NbExt() > 0)
     {
       double min_val2;
       min_val2 = CExt.SquareDistance(1);
@@ -656,6 +661,33 @@ void ProjLib_CompProjectedCurve::Init()
   gp_Pnt2d           aUppBorder(mySurface->LastUParameter(), mySurface->LastVParameter());
   gp_Pnt2d           aTol(myTolU, myTolV);
   ProjLib_PrjResolve aPrjPS(*myCurve, *mySurface, 1);
+
+  NCollection_Array1<double> aCurveIntervals(1, myCurve->NbIntervals(GeomAbs_C1) + 1);
+  myCurve->Intervals(aCurveIntervals, GeomAbs_C1);
+  // The tangent used by the walk is valid only up to the next curve corner.
+  const auto limitStep = [&](const double theStart, double& theEnd, double& theStep) {
+    const auto aNext = std::upper_bound(aCurveIntervals.begin(), aCurveIntervals.end(), theStart);
+    if (aNext != aCurveIntervals.end() && *aNext < theEnd)
+    {
+      theEnd  = *aNext;
+      theStep = theEnd - theStart;
+    }
+  };
+
+  // Refine either end of a projected interval with the same curve-parameter tolerance.
+  const auto refineBoundary = [&](gp_Pnt& theSolution, const double theOutside) {
+    gp_Vec2d aDerivative;
+    d1(theSolution.X(), theSolution.Y(), theSolution.Z(), aDerivative, myCurve, mySurface);
+    const double aSpeed = std::max(std::abs(aDerivative.X()), std::abs(aDerivative.Y()));
+    const double aParamTol =
+      aSpeed > 0.0 ? std::min(Precision::PConfusion(), std::min(myTolU, myTolV) / aSpeed)
+                   : Precision::PConfusion();
+    if (!ExactBound(theSolution, theOutside, aParamTol, myTolU, myTolV, myCurve, mySurface))
+    {
+      DichExactBound(theSolution, theOutside, aParamTol, myTolU, myTolV, myCurve, mySurface);
+    }
+    return aParamTol;
+  };
 
   t = FirstU;
   bool   new_part;
@@ -788,19 +820,7 @@ void ProjLib_CompProjectedCurve::Init()
         Triple = gp_Pnt(t, U, V);
         if (t != FirstU)
         {
-          // Search for exact boundary point
-          Tol = std::min(myTolU, myTolV);
-          gp_Vec2d aD;
-          d1(Triple.X(), Triple.Y(), Triple.Z(), aD, myCurve, mySurface);
-          Tol /= std::max(std::abs(aD.X()), std::abs(aD.Y()));
-
-          if (!ExactBound(Triple, t - Step, Tol, myTolU, myTolV, myCurve, mySurface))
-          {
-#ifdef OCCT_DEBUG
-            std::cout << "There is a problem with ExactBound computation" << std::endl;
-#endif
-            DichExactBound(Triple, t - Step, Tol, myTolU, myTolV, myCurve, mySurface);
-          }
+          refineBoundary(Triple, t - Step);
         }
         new_part = true;
       }
@@ -810,7 +830,10 @@ void ProjLib_CompProjectedCurve::Init()
         {
           break;
         }
+        const double aStart = t;
+        Step                = SearchStep;
         t += Step;
+        limitStep(aStart, t, Step);
         if (t > LastU)
         {
           Step = Step + LastU - t;
@@ -824,10 +847,10 @@ void ProjLib_CompProjectedCurve::Init()
     }
 
     // We have found a new continuous part
-    occ::handle<NCollection_HSequence<gp_Pnt>> hSeq = new NCollection_HSequence<gp_Pnt>();
-    mySequence->Append(hSeq);
+    const occ::handle<NCollection_HSequence<gp_Pnt>> aPoints = new NCollection_HSequence<gp_Pnt>();
+    mySequence->Append(aPoints);
     myNbCurves++;
-    mySequence->Value(myNbCurves)->Append(Triple);
+    aPoints->Append(Triple);
     prevTriple = Triple;
 
     if (Triple.X() == LastU)
@@ -863,7 +886,7 @@ void ProjLib_CompProjectedCurve::Init()
     // Here we are trying to prolong continuous part
     while (t <= LastU && new_part)
     {
-
+      limitStep(Triple.X(), t, Step);
       U0 = Triple.Y() + (Step / prevStep) * (Triple.Y() - prevTriple.Y());
       V0 = Triple.Z() + (Step / prevStep) * (Triple.Z() - prevTriple.Z());
       // adjust U0 to be in [mySurface->FirstUParameter(),mySurface->LastUParameter()]
@@ -876,27 +899,13 @@ void ProjLib_CompProjectedCurve::Init()
       {
         if (Step <= GlobalMinStep)
         {
-          // Search for exact boundary point
-          Tol = std::min(myTolU, myTolV);
-          gp_Vec2d D;
-          d1(Triple.X(), Triple.Y(), Triple.Z(), D, myCurve, mySurface);
-          Tol /= std::max(std::abs(D.X()), std::abs(D.Y()));
+          const double aParamTol = refineBoundary(Triple, t);
 
-          if (!ExactBound(Triple, t, Tol, myTolU, myTolV, myCurve, mySurface))
+          if (Triple.X() - aPoints->Last().X() > 1.e-10)
           {
-#ifdef OCCT_DEBUG
-            std::cout << "There is a problem with ExactBound computation" << std::endl;
-#endif
-            DichExactBound(Triple, t, Tol, myTolU, myTolV, myCurve, mySurface);
+            aPoints->Append(Triple);
           }
-
-          if ((Triple.X()
-               - mySequence->Value(myNbCurves)->Value(mySequence->Value(myNbCurves)->Length()).X())
-              > 1.e-10)
-          {
-            mySequence->Value(myNbCurves)->Append(Triple);
-          }
-          if ((LastU - Triple.X()) < Tol)
+          if ((LastU - Triple.X()) < aParamTol)
           {
             t = LastU + 1;
             break;
@@ -909,6 +918,7 @@ void ProjLib_CompProjectedCurve::Init()
             Step = Step + LastU - t;
             t    = LastU;
           }
+          limitStep(Triple.X(), t, Step);
           new_part = false;
         }
         else
@@ -965,11 +975,15 @@ void ProjLib_CompProjectedCurve::Init()
           }
         }
 
-        if ((Triple.X()
-             - mySequence->Value(myNbCurves)->Value(mySequence->Value(myNbCurves)->Length()).X())
-            > 1.e-10)
+        if (Triple.X() - aPoints->Last().X() > 1.e-10
+            || (t == LastU && aPoints->Length() == 1 && Triple.X() > aPoints->Last().X()))
         {
-          mySequence->Value(myNbCurves)->Append(Triple);
+          aPoints->Append(Triple);
+        }
+        else if (t == LastU)
+        {
+          // A nearby interior sample must not shorten the projection domain.
+          aPoints->ChangeLast() = Triple;
         }
         if (t == LastU)
         {
@@ -1053,8 +1067,29 @@ void ProjLib_CompProjectedCurve::Init()
     if (mySequence->Value(i)->Value(mySequence->Value(i)->Length()).X()
         >= mySequence->Value(i + 1)->Value(1).X())
     {
-      mySequence->ChangeValue(i + 1)->ChangeValue(1).SetX(
-        mySequence->Value(i)->Value(mySequence->Value(i)->Length()).X() + 1.e-12);
+      const gp_Pnt& aLast  = mySequence->Value(i)->Last();
+      gp_Pnt&       aFirst = mySequence->ChangeValue(i + 1)->ChangeFirst();
+      const bool    isUSeam =
+        mySurface->IsUPeriodic()
+        && ((aLast.Y() == mySurface->FirstUParameter() && aFirst.Y() == mySurface->LastUParameter())
+            || (aLast.Y() == mySurface->LastUParameter()
+                && aFirst.Y() == mySurface->FirstUParameter()))
+        && std::abs(mySurface->LastUParameter() - mySurface->FirstUParameter()
+                    - mySurface->UPeriod())
+             <= myTolU;
+      const bool isVSeam =
+        mySurface->IsVPeriodic()
+        && ((aLast.Z() == mySurface->FirstVParameter() && aFirst.Z() == mySurface->LastVParameter())
+            || (aLast.Z() == mySurface->LastVParameter()
+                && aFirst.Z() == mySurface->FirstVParameter()))
+        && std::abs(mySurface->LastVParameter() - mySurface->FirstVParameter()
+                    - mySurface->VPeriod())
+             <= myTolV;
+      const bool isSameSeam = (isUSeam || isVSeam)
+                              && (isUSeam || std::abs(aLast.Y() - aFirst.Y()) <= myTolU)
+                              && (isVSeam || std::abs(aLast.Z() - aFirst.Z()) <= myTolV);
+      // Overlapping parts at equivalent seam charts share a crossing parameter.
+      aFirst.SetX(isSameSeam ? aLast.X() : aLast.X() + 1.e-12);
     }
   }
 
@@ -1791,9 +1826,23 @@ void ProjLib_CompProjectedCurve::BuildIntervals(const GeomAbs_Shape S) const
 
   occ::handle<NCollection_HArray1<double>> anIntervals =
     new NCollection_HArray1<double>(1, 2 * myNbCurves);
+  size_t aNbBounds = 0;
   for (int i = 1; i <= myNbCurves; ++i)
   {
-    Bounds(i, anIntervals->ChangeValue(2 * i - 1), anIntervals->ChangeValue(2 * i));
+    double aFirst, aLast;
+    Bounds(i, aFirst, aLast);
+    if (aNbBounds == 0 || anIntervals->Array1().At(aNbBounds - 1) != aFirst)
+    {
+      anIntervals->ChangeArray1().ChangeAt(aNbBounds++) = aFirst;
+    }
+    if (anIntervals->Array1().At(aNbBounds - 1) != aLast)
+    {
+      anIntervals->ChangeArray1().ChangeAt(aNbBounds++) = aLast;
+    }
+  }
+  if (aNbBounds < anIntervals->Array1().Size())
+  {
+    anIntervals->Resize(1, static_cast<int>(aNbBounds), true);
   }
 
   NCollection_LinearVector<double> aMerged;

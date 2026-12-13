@@ -69,7 +69,7 @@
 #include <StepAP203_ApprovedItem.hxx>
 #include <StepBasic_ProductCategory.hxx>
 
-#if !defined(_WIN32) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
+#if !defined(_WIN32) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__) // occt-wasi: step-pwd
   #include <pwd.h>
 #endif
 
@@ -131,7 +131,11 @@ occ::handle<StepBasic_DateAndTime> STEPConstruct_AP203Context::DefaultDateAndTim
     struct tm* time_struct = localtime(&time_clock);
     int        shift       = int(time_struct->tm_gmtoff);
 #else
+#if defined(__wasi__) // occt-wasi: step-timezone
+    int shift = 0; // no TZ database in the kernel
+#else
     int shift = int(timezone);
+#endif
 #endif
     int                     shifth = abs(shift) / 3600;
     int                     shiftm = (abs(shift) - shifth * 3600) / 60;
@@ -184,7 +188,7 @@ occ::handle<StepBasic_PersonAndOrganization> STEPConstruct_AP203Context::
     // construct person`s name
     OSD_Process             sys;
     TCollection_AsciiString user(sys.UserName());
-#if !defined(_WIN32) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__)
+#if !defined(_WIN32) && !defined(__ANDROID__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__) // occt-wasi: step-user
     if (!user.IsEmpty())
     {
       struct passwd* aPwd = getpwnam(user.ToCString());

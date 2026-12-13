@@ -95,9 +95,14 @@ EM_JS(void, occJSConsoleError, (const char* theStr), {
   console.error(UTF8ToString(aStr));
 });
 #else
+  #if !defined(__wasi__) // occt-wasi: syslog-include
   #include <syslog.h>
+  #endif
 
 //! Convert message gravity into syslog() enumeration.
+#if defined(__wasi__) // occt-wasi: syslog-priority
+static int getSysLogPriority(const Message_Gravity) { return 0; }
+#else
 static int getSysLogPriority(const Message_Gravity theGravity)
 {
   switch (theGravity)
@@ -115,6 +120,7 @@ static int getSysLogPriority(const Message_Gravity theGravity)
   }
   return LOG_DEBUG;
 }
+#endif // occt-wasi: syslog-priority-close
 #endif
 
 IMPLEMENT_STANDARD_RTTIEXT(Message_PrinterSystemLog, Message_Printer)
@@ -134,7 +140,7 @@ Message_PrinterSystemLog::Message_PrinterSystemLog(
   myEventSource = (void*)RegisterEventSourceW(NULL, aWideSrcName.ToWideString());
 #elif defined(__ANDROID__)
   //
-#elif defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__) || defined(__wasi__) // occt-wasi: syslog-ctor
   //
 #else
   openlog(myEventSourceName.ToCString(), LOG_PID | LOG_NDELAY, LOG_USER);
@@ -154,7 +160,7 @@ Message_PrinterSystemLog::~Message_PrinterSystemLog()
   }
 #elif defined(__ANDROID__)
   //
-#elif defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__) || defined(__wasi__) // occt-wasi: syslog-dtor
   //
 #else
   closelog();
@@ -187,6 +193,8 @@ void Message_PrinterSystemLog::send(const TCollection_AsciiString& theString,
   __android_log_write(getAndroidLogPriority(theGravity),
                       myEventSourceName.ToCString(),
                       theString.ToCString());
+#elif defined(__wasi__) // occt-wasi: syslog-send
+  (void)theString; // no syslog in the kernel
 #elif defined(__EMSCRIPTEN__)
   // don't use bogus emscripten_log() corrupting UNICODE strings
   switch (theGravity)

@@ -17,8 +17,10 @@
 #ifndef _TopoDS_Shape_HeaderFile
 #define _TopoDS_Shape_HeaderFile
 
+#include <Standard_DomainError.hxx>
 #include <Standard_Handle.hxx>
-#include <TopLoc_Location.hxx>
+#include <Standard_NullObject.hxx>
+#include <TopLoc_Location.hxx> // occt-robust: include-null-object
 #include <TopoDS_TShape.hxx>
 #include <Standard_HashUtils.hxx>
 
@@ -91,7 +93,7 @@ public:
 
   //! Sets the shape local coordinate system.
   //! @param theLoc the new local coordinate system.
-  //! @param theRaiseExc flag to raise exception in case of transformation with scale or negative.
+  //! @param theRaiseExc if true, throws Standard_DomainError for scaling or mirroring.
   void Location(const TopLoc_Location& theLoc, const bool theRaiseExc = false)
   {
     const gp_Trsf& aTrsf = theLoc.Transformation();
@@ -105,7 +107,7 @@ public:
   //! Returns a shape similar to <me> with the local
   //! coordinate system set to <Loc>.
   //! @param theLoc the new local coordinate system.
-  //! @param theRaiseExc flag to raise exception in case of transformation with scale or negative.
+  //! @param theRaiseExc if true, throws Standard_DomainError for scaling or mirroring.
   //! @return the located shape.
   TopoDS_Shape Located(const TopLoc_Location& theLoc, const bool theRaiseExc = false) const
   {
@@ -134,77 +136,162 @@ public:
 
   //! Returns the value of the TopAbs_ShapeEnum
   //! enumeration that corresponds to this shape, for
-  //! example VERTEX, EDGE, and so on.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  TopAbs_ShapeEnum ShapeType() const { return myTShape->ShapeType(); }
+  //! example VERTEX, EDGE, and so on. The shape must not be null.
+  //! @warning Raises Standard_NullObject if the shape is null.
+  TopAbs_ShapeEnum ShapeType() const
+  {
+    // occt-robust: guard-ShapeType()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::ShapeType()");
+    return myTShape->ShapeType();
+  }
 
   //! Returns the free flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Free() const { return myTShape->Free(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Free() const
+  {
+    // occt-robust: guard-Free()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Free()");
+    return myTShape->Free();
+  }
 
   //! Sets the free flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Free(bool theIsFree) { myTShape->Free(theIsFree); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Free(bool theIsFree)
+  {
+    // occt-robust: guard-Free(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Free(bool)");
+    myTShape->Free(theIsFree);
+  }
 
   //! Returns the locked flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Locked() const { return myTShape->Locked(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Locked() const
+  {
+    // occt-robust: guard-Locked()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Locked()");
+    return myTShape->Locked();
+  }
 
   //! Sets the locked flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Locked(bool theIsLocked) { myTShape->Locked(theIsLocked); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Locked(bool theIsLocked)
+  {
+    // occt-robust: guard-Locked(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Locked(bool)");
+    myTShape->Locked(theIsLocked);
+  }
 
   //! Returns the modification flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Modified() const { return myTShape->Modified(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Modified() const
+  {
+    // occt-robust: guard-Modified()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Modified()");
+    return myTShape->Modified();
+  }
 
   //! Sets the modification flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Modified(bool theIsModified) { myTShape->Modified(theIsModified); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Modified(bool theIsModified)
+  {
+    // occt-robust: guard-Modified(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Modified(bool)");
+    myTShape->Modified(theIsModified);
+  }
 
   //! Returns the checked flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Checked() const { return myTShape->Checked(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Checked() const
+  {
+    // occt-robust: guard-Checked()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Checked()");
+    return myTShape->Checked();
+  }
 
   //! Sets the checked flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Checked(bool theIsChecked) { myTShape->Checked(theIsChecked); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Checked(bool theIsChecked)
+  {
+    // occt-robust: guard-Checked(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Checked(bool)");
+    myTShape->Checked(theIsChecked);
+  }
 
   //! Returns the orientability flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Orientable() const { return myTShape->Orientable(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Orientable() const
+  {
+    // occt-robust: guard-Orientable()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Orientable()");
+    return myTShape->Orientable();
+  }
 
   //! Sets the orientability flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Orientable(const bool theIsOrientable) { myTShape->Orientable(theIsOrientable); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Orientable(const bool theIsOrientable)
+  {
+    // occt-robust: guard-Orientable(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Orientable(bool)");
+    myTShape->Orientable(theIsOrientable);
+  }
 
   //! Returns the closedness flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Closed() const { return myTShape->Closed(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Closed() const
+  {
+    // occt-robust: guard-Closed()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Closed()");
+    return myTShape->Closed();
+  }
 
   //! Sets the closedness flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Closed(bool theIsClosed) { myTShape->Closed(theIsClosed); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Closed(bool theIsClosed)
+  {
+    // occt-robust: guard-Closed(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Closed(bool)");
+    myTShape->Closed(theIsClosed);
+  }
 
   //! Returns the infinity flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Infinite() const { return myTShape->Infinite(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Infinite() const
+  {
+    // occt-robust: guard-Infinite()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Infinite()");
+    return myTShape->Infinite();
+  }
 
   //! Sets the infinity flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Infinite(bool theIsInfinite) { myTShape->Infinite(theIsInfinite); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Infinite(bool theIsInfinite)
+  {
+    // occt-robust: guard-Infinite(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Infinite(bool)");
+    myTShape->Infinite(theIsInfinite);
+  }
 
   //! Returns the convexness flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  bool Convex() const { return myTShape->Convex(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  bool Convex() const
+  {
+    // occt-robust: guard-Convex()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Convex()");
+    return myTShape->Convex();
+  }
 
   //! Sets the convexness flag.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void Convex(bool theIsConvex) { myTShape->Convex(theIsConvex); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void Convex(bool theIsConvex)
+  {
+    // occt-robust: guard-Convex(bool)
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::Convex(bool)");
+    myTShape->Convex(theIsConvex);
+  }
 
   //! Multiplies the Shape location by thePosition.
   //! @param thePosition the transformation to apply.
-  //! @param theRaiseExc flag to raise exception in case of transformation with scale or negative.
+  //! @param theRaiseExc if true, throws Standard_DomainError for scaling or mirroring.
   void Move(const TopLoc_Location& thePosition, const bool theRaiseExc = false)
   {
     const gp_Trsf& aTrsf = thePosition.Transformation();
@@ -217,7 +304,7 @@ public:
 
   //! Returns a shape similar to <me> with a location multiplied by thePosition.
   //! @param thePosition the transformation to apply.
-  //! @param theRaiseExc flag to raise exception in case of transformation with scale or negative.
+  //! @param theRaiseExc if true, throws Standard_DomainError for scaling or mirroring.
   //! @return the moved shape.
   TopoDS_Shape Moved(const TopLoc_Location& thePosition, const bool theRaiseExc = false) const
   {
@@ -304,13 +391,18 @@ public:
   //! Replace <me> by a new Shape with the same
   //! Orientation and Location and a new TShape with the
   //! same geometry and no sub-shapes.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
-  void EmptyCopy() { myTShape = myTShape->EmptyCopy(); }
+  //! @warning Raises Standard_NullObject if the shape is null.
+  void EmptyCopy()
+  {
+    // occt-robust: guard-EmptyCopy()
+    Standard_NullObject_Raise_if(myTShape.IsNull(), "TopoDS_Shape::EmptyCopy()");
+    myTShape = myTShape->EmptyCopy();
+  }
 
   //! Returns a new Shape with the same Orientation and
   //! Location and a new TShape with the same geometry
   //! and no sub-shapes.
-  //! @warning Unsafe on a null shape (null dereference); check IsNull() first.
+  //! @warning Raises Standard_NullObject if the shape is null.
   TopoDS_Shape EmptyCopied() const
   {
     TopoDS_Shape aShape(*this);
@@ -324,15 +416,13 @@ public:
   Standard_EXPORT void DumpJson(Standard_OStream& theOStream, int theDepth = -1) const;
 
 protected:
-  //! Checks if the transformation contains scaling or negative values.
-  //! Raises an exception if the transformation is invalid.
+  //! Throws Standard_DomainError if the transformation has scaling or mirroring.
   //! @param theTrsf transformation to validate
   void validateTransformation(const gp_Trsf& theTrsf) const
   {
     if (std::abs(std::abs(theTrsf.ScaleFactor()) - 1.) > TopLoc_Location::ScalePrec()
         || theTrsf.IsNegative())
     {
-      // Exception
       throw Standard_DomainError("Transformation with scaling transformation is forbidden");
     }
   }

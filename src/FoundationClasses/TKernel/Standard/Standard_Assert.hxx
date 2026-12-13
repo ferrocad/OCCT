@@ -80,6 +80,9 @@ inline void Standard_ASSERT_DO_NOTHING() {}
       #include <windows.h>
       #define Standard_ASSERT_DBGBREAK_() DebugBreak()
     #endif
+  #elif defined(__wasi__) // occt-wasi: assert-debugbreak
+    // wasm has no trap instruction we can name; treat as a no-op.
+    #define Standard_ASSERT_DBGBREAK_() ((void)0)
   #elif defined(__EMSCRIPTEN__)
     #include <emscripten.h>
     #define Standard_ASSERT_DBGBREAK_() emscripten_debugger()
