@@ -137,8 +137,7 @@ public:
   //! Returns the value of the TopAbs_ShapeEnum
   //! enumeration that corresponds to this shape, for
   //! example VERTEX, EDGE, and so on. The shape must not be null.
-  //! Exceptions
-  //! Standard_NullObject if this shape is null.
+  //! @warning Raises Standard_NullObject if the shape is null.
   TopAbs_ShapeEnum ShapeType() const
   {
     // occt-robust: guard-ShapeType()
@@ -147,6 +146,7 @@ public:
   }
 
   //! Returns the free flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Free() const
   {
     // occt-robust: guard-Free()
@@ -155,6 +155,7 @@ public:
   }
 
   //! Sets the free flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Free(bool theIsFree)
   {
     // occt-robust: guard-Free(bool)
@@ -163,6 +164,7 @@ public:
   }
 
   //! Returns the locked flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Locked() const
   {
     // occt-robust: guard-Locked()
@@ -171,6 +173,7 @@ public:
   }
 
   //! Sets the locked flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Locked(bool theIsLocked)
   {
     // occt-robust: guard-Locked(bool)
@@ -179,6 +182,7 @@ public:
   }
 
   //! Returns the modification flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Modified() const
   {
     // occt-robust: guard-Modified()
@@ -187,6 +191,7 @@ public:
   }
 
   //! Sets the modification flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Modified(bool theIsModified)
   {
     // occt-robust: guard-Modified(bool)
@@ -195,6 +200,7 @@ public:
   }
 
   //! Returns the checked flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Checked() const
   {
     // occt-robust: guard-Checked()
@@ -203,6 +209,7 @@ public:
   }
 
   //! Sets the checked flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Checked(bool theIsChecked)
   {
     // occt-robust: guard-Checked(bool)
@@ -211,6 +218,7 @@ public:
   }
 
   //! Returns the orientability flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Orientable() const
   {
     // occt-robust: guard-Orientable()
@@ -219,6 +227,7 @@ public:
   }
 
   //! Sets the orientability flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Orientable(const bool theIsOrientable)
   {
     // occt-robust: guard-Orientable(bool)
@@ -227,6 +236,7 @@ public:
   }
 
   //! Returns the closedness flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Closed() const
   {
     // occt-robust: guard-Closed()
@@ -235,6 +245,7 @@ public:
   }
 
   //! Sets the closedness flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Closed(bool theIsClosed)
   {
     // occt-robust: guard-Closed(bool)
@@ -243,6 +254,7 @@ public:
   }
 
   //! Returns the infinity flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Infinite() const
   {
     // occt-robust: guard-Infinite()
@@ -251,6 +263,7 @@ public:
   }
 
   //! Sets the infinity flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Infinite(bool theIsInfinite)
   {
     // occt-robust: guard-Infinite(bool)
@@ -259,6 +272,7 @@ public:
   }
 
   //! Returns the convexness flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   bool Convex() const
   {
     // occt-robust: guard-Convex()
@@ -267,6 +281,7 @@ public:
   }
 
   //! Sets the convexness flag.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void Convex(bool theIsConvex)
   {
     // occt-robust: guard-Convex(bool)
@@ -376,6 +391,7 @@ public:
   //! Replace <me> by a new Shape with the same
   //! Orientation and Location and a new TShape with the
   //! same geometry and no sub-shapes.
+  //! @warning Raises Standard_NullObject if the shape is null.
   void EmptyCopy()
   {
     // occt-robust: guard-EmptyCopy()
@@ -386,6 +402,7 @@ public:
   //! Returns a new Shape with the same Orientation and
   //! Location and a new TShape with the same geometry
   //! and no sub-shapes.
+  //! @warning Raises Standard_NullObject if the shape is null.
   TopoDS_Shape EmptyCopied() const
   {
     TopoDS_Shape aShape(*this);
