@@ -26,7 +26,9 @@ const OSD_WhoAmI Iam = OSD_WHost;
   #include <cerrno>
 
   #include <sys/utsname.h> // For 'uname'
+  #if !defined(__wasi__) // occt-wasi: host-netdb
   #include <netdb.h>       // This is for 'gethostbyname'
+  #endif
   #include <unistd.h>
   #include <cstdio>
 
@@ -120,6 +122,9 @@ OSD_SysType OSD_Host::SystemId() const
 
 TCollection_AsciiString OSD_Host::HostName()
 {
+#if defined(__wasi__) // occt-wasi: host-name
+  return TCollection_AsciiString(); // no host identity in the kernel
+#else
   TCollection_AsciiString result;
   char                    value[65];
   int                     status;
@@ -132,6 +137,7 @@ TCollection_AsciiString OSD_Host::HostName()
 
   result = value;
   return (result);
+#endif // occt-wasi: host-name-close
 }
 
 // =========================================================================
@@ -156,6 +162,9 @@ int OSD_Host::AvailableMemory()
 
 TCollection_AsciiString OSD_Host::InternetAddress()
 {
+#if defined(__wasi__) // occt-wasi: host-internet-address
+  return TCollection_AsciiString("127.0.0.1"); // no sockets in the kernel
+#else
   struct hostent          internet_address;
   int                     a, b, c, d;
   char                    buffer[16];
@@ -177,6 +186,7 @@ TCollection_AsciiString OSD_Host::InternetAddress()
   Sprintf(buffer, "%d.%d.%d.%d", a, b, c, d);
   result = buffer;
   return (result);
+#endif // occt-wasi: host-internet-address-close
 }
 
 // =========================================================================

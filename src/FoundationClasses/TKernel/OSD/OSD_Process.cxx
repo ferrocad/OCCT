@@ -40,7 +40,7 @@ const OSD_WhoAmI Iam = OSD_WProcess;
   #include <cstdlib>
   #include <sys/param.h>
   #include <sys/time.h>
-  #if !defined(__EMSCRIPTEN__)
+  #if !defined(__EMSCRIPTEN__) && !defined(__wasi__) // occt-wasi: process-pwd
     #include <pwd.h> // For command getpwuid
   #endif
   #include <unistd.h>
@@ -102,7 +102,7 @@ int OSD_Process::ProcessId()
 
 TCollection_AsciiString OSD_Process::UserName()
 {
-  #if defined(__EMSCRIPTEN__)
+  #if defined(__EMSCRIPTEN__) || defined(__wasi__) // occt-wasi: process-user
   // Emscripten SDK raises TODO exception in runtime while calling getpwuid()
   return TCollection_AsciiString();
   #else
@@ -113,7 +113,8 @@ TCollection_AsciiString OSD_Process::UserName()
 
 bool OSD_Process::IsSuperUser()
 {
-  return getuid() == 0;
+  // occt-wasi: process-superuser
+  return false; // no users in the kernel
 }
 
 OSD_Path OSD_Process::CurrentDirectory()
@@ -425,6 +426,9 @@ TCollection_AsciiString OSD_Process::ExecutablePath()
   free(aResultBuf); // according to man for realpath()
   return aProcessPath;
 #elif defined(__linux__)
+#if defined(__wasi__) // occt-wasi: process-proc-exe
+  return TCollection_AsciiString(); // no /proc in the kernel
+#else
   // get info from /proc/PID/exe
 
   TCollection_AsciiString aSimLink =
@@ -437,6 +441,7 @@ TCollection_AsciiString OSD_Process::ExecutablePath()
     return TCollection_AsciiString(aBuff);
   }
   return TCollection_AsciiString();
+#endif
 #else
   // not implemented
   return TCollection_AsciiString();

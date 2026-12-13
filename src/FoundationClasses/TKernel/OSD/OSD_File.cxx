@@ -763,12 +763,18 @@ void OSD_File::BuildTemporary()
   close(dummy);                                    // close dummy file
   unlink("dummy");                                 // removes dummy file
   #else
+#if defined(__wasi__) // occt-wasi: file-tempfile
+  // wasi-libc has no mkstemp(); report the failure like an open error.
+  myFileChannel = -1;
+  myFILE        = nullptr;
+#else
   char aTmpName[] = "/tmp/CSFXXXXXX";
   myFileChannel   = mkstemp(aTmpName);
   const TCollection_AsciiString aName(aTmpName);
   const OSD_Path                aPath(aName);
   SetPath(aPath);
   myFILE = fdopen(myFileChannel, "w+");
+#endif
   #endif
   myMode = OSD_ReadWrite;
 
@@ -1321,6 +1327,10 @@ void OSD_File::SetLock(const OSD_LockType theLock)
   {
     throw Standard_ProgramError("OSD_File::SetLock(): file is not open");
   }
+#if defined(__wasi__) // occt-wasi: file-setlock
+  // wasi-libc has no advisory locking; record the mode only.
+  myLock = theLock;
+#else
 #ifdef _WIN32
   DWORD dwFlags = 0;
   myLock        = theLock;
@@ -1446,6 +1456,7 @@ void OSD_File::SetLock(const OSD_LockType theLock)
     myLock = theLock;
   }
 #endif
+#endif // occt-wasi: file-setlock-close
 }
 
 #if defined(__CYGWIN32__) || defined(__MINGW32__)
@@ -1462,6 +1473,9 @@ void OSD_File::UnLock()
   {
     throw Standard_ProgramError("OSD_File::UnLock(): file is not open");
   }
+#if defined(__wasi__) // occt-wasi: file-unlock
+  myLock = OSD_NoLock;
+#else
 #ifdef _WIN32
   if (ImperativeFlag)
   {
@@ -1527,6 +1541,7 @@ void OSD_File::UnLock()
     myLock = OSD_NoLock;
   }
 #endif
+#endif // occt-wasi: file-unlock-close
 }
 
 //=================================================================================================

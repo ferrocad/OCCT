@@ -107,8 +107,17 @@ void OSD_Directory::Build(const OSD_Protection& theProtect)
   TCollection_AsciiString aBuffer;
   mode_t                  anInternalProt = (mode_t)theProtect.Internal();
   myPath.SystemName(aBuffer);
+#if defined(__wasi__)
+  // occt-wasi: dir-umask
+  // wasi-libc declares neither umask() nor mkdtemp(); this path is not
+  // reachable from the in-memory kernel (the stubs report ENOENT).
+  (void)anInternalProt;
+  errno = ENOSYS;
+  int aStatus = -1;
+#else
   umask(0);
   int aStatus = mkdir(aBuffer.ToCString(), anInternalProt);
+#endif
   if (aStatus == -1 && errno == ENOENT)
   {
     OSD_Path aSupPath = myPath;
@@ -151,6 +160,10 @@ OSD_Directory OSD_Directory::BuildTemporary()
   return aDir;
 #else
   // create a temporary directory with 0700 permissions
+#if defined(__wasi__)
+  // occt-wasi: dir-tempdir
+  return OSD_Directory(); // no writable filesystem in the kernel
+#else
   char aTmpName[] = "/tmp/CSFXXXXXX";
   if (nullptr == mkdtemp(aTmpName))
   {
@@ -161,5 +174,6 @@ OSD_Directory OSD_Directory::BuildTemporary()
   OSD_Directory aDir;
   aDir.SetPath(TCollection_AsciiString(aTmpName));
   return aDir;
+#endif
 #endif
 }

@@ -765,7 +765,7 @@ std::atomic<ACT_SIGIO_HANDLER*> ADR_ACT_SIGIO_HANDLER{nullptr};
   #endif
 typedef void (*SIG_PFV)(int);
 
-  #if !defined(__ANDROID__) && !defined(__QNX__) && !defined(__EMSCRIPTEN__) && defined(__GLIBC__)
+  #if !defined(__ANDROID__) && !defined(__QNX__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__) && defined(__GLIBC__) // occt-wasi: signal-glibc
     #include <sys/signal.h>
   #endif
 
@@ -790,6 +790,28 @@ typedef void (*SIG_PFV)(int);
   //====           FPE_FLTOVF_TRAP    // ..... [floating overflow]
   //==== SIGSEGV is handled by "SegvHandler()"
   //============================================================================
+#if defined(__wasi__) // occt-wasi: signal-handlers
+// wasi-libc declares sigset_t and the SIG* constants but not sigaction() or
+// sigemptyset(), so the handlers are not installed. Keep the SA_SIGINFO
+// declaration shape so OSD::SetSignal still resolves Handler/SegvHandler.
+  #ifdef SA_SIGINFO
+static void Handler(const int theSignal, siginfo_t* /*theSigInfo*/, void* const /*theContext*/)
+  #else
+static void Handler(const int theSignal)
+  #endif
+{
+  (void)theSignal;
+}
+
+  #ifdef SA_SIGINFO
+static void SegvHandler(const int theSignal, siginfo_t* theSigInfo, void* const theContext)
+  #else
+static void SegvHandler(const int theSignal)
+  #endif
+{
+  (void)theSignal;
+}
+#else
   #ifdef SA_SIGINFO
 static void Handler(const int theSignal, siginfo_t* /*theSigInfo*/, void* const /*theContext*/)
   #else
@@ -985,6 +1007,7 @@ static void SegvHandler(const int theSignal, siginfo_t* theSigInfo, void* const 
 
   #endif
 
+#endif // occt-wasi: signal-handlers
 //=================================================================================================
 
 void OSD::SetFloatingSignal(bool theFloatingSignal)
@@ -1042,6 +1065,12 @@ void OSD::SetThreadLocalSignal(OSD_SignalMode /*theSignalMode*/, bool theFloatin
 void OSD::SetSignal(OSD_SignalMode theSignalMode, bool theFloatingSignal)
 {
   SetFloatingSignal(theFloatingSignal);
+#if defined(__wasi__) // occt-wasi: signal-setsignal
+  // wasi-libc has no sigaction(); there is no handler to install.
+  (void)theSignalMode;
+  OSD_WasSetSignal = theSignalMode;
+  return;
+#else
 
   OSD_WasSetSignal = theSignalMode;
   if (theSignalMode == OSD_SignalMode_AsIs)
@@ -1105,6 +1134,7 @@ void OSD::SetSignal(OSD_SignalMode theSignalMode, bool theFloatingSignal)
                     std::cout << "OSD::SetSignal(): sigaction() failed for " << aSignalTypes[i]
                               << '\n');
   }
+#endif // occt-wasi: signal-setsignal-end
 }
 
 //============================================================================

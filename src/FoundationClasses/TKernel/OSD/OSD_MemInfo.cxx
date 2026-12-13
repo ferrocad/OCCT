@@ -33,7 +33,9 @@
 
 #include <OSD_MemInfo.hxx>
 
-#if defined(__EMSCRIPTEN__)
+#if defined(__wasi__) // occt-wasi: meminfo-include
+  // No /proc and no mallinfo() under wasi-libc; counters stay zero.
+#elif defined(__EMSCRIPTEN__)
   #include <emscripten.h>
 
 //! Return WebAssembly heap size in bytes.
@@ -140,6 +142,8 @@ void OSD_MemInfo::Update()
     }
   }
 
+  #elif defined(__wasi__) // occt-wasi: meminfo-counters
+  // Memory counters are not available; leave them at zero.
   #elif defined(__EMSCRIPTEN__)
   if (IsActive(MemHeapUsage) || IsActive(MemWorkingSet) || IsActive(MemWorkingSetPeak))
   {
