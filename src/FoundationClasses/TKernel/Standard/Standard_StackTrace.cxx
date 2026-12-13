@@ -39,6 +39,8 @@
 // #include <unwind.h>
 #elif defined(__QNX__)
 // #include <backtrace.h> // requires linking to libbacktrace
+#elif defined(__wasi__) // occt-wasi: stacktrace-include
+  // No execinfo.h under wasi-libc.
 #elif !defined(_WIN32) && !(defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE)
   #include <execinfo.h>
 #elif defined(_WIN32) && !defined(OCCT_UWP)
@@ -208,6 +210,9 @@ bool Standard::StackTrace(char*     theBuffer,
 #if defined(__EMSCRIPTEN__)
   // theNbTraces is ignored
   return emscripten_get_callstack(EM_LOG_C_STACK | EM_LOG_NO_PATHS, theBuffer, theBufferSize) > 0;
+#elif defined(__wasi__) // occt-wasi: stacktrace-wasi
+  Message::SendTrace("Standard::StackTrace() is not implemented for this platform");
+  return false;
 #elif defined(__ANDROID__)
   Message::SendTrace("Standard::StackTrace() is not implemented for this platform");
   return false;

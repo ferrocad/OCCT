@@ -217,7 +217,7 @@ void Message_PrinterOStream::SetConsoleTextColor(Standard_OStream*    theOStream
     }
     SetConsoleTextAttribute(anStdOut, aFlags);
   }
-#elif defined(__EMSCRIPTEN__)
+#elif defined(__EMSCRIPTEN__) || defined(__wasi__) // occt-wasi: printer-ostream
   // Terminal capabilities are undefined on this platform.
   // std::cout could be redirected to HTML page, into terminal or somewhere else.
   (void)theOStream;

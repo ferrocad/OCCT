@@ -45,7 +45,15 @@ else()
     set (CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-elaborated-enum-base")
     set (CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -Wno-elaborated-enum-base")
   endif()
-  add_definitions(-DOCC_CONVERT_SIGNALS)
+  # occt-wasi: convert-signals-wasi
+  # OCC_CONVERT_SIGNALS turns OCC_CATCH_SIGNALS into setjmp()/longjmp()
+  # calls. WASI has no POSIX signals, OSD's handlers are stubbed, and
+  # LLVM 22's SJLJ lowering miscompiles at least one of those callers
+  # (an invalid br_table), so the signal path is compile-time disabled
+  # for wasm and C++ exceptions are the only mechanism.
+  if (NOT CMAKE_SYSTEM_NAME STREQUAL "WASI")
+    add_definitions(-DOCC_CONVERT_SIGNALS)
+  endif()
 endif()
 
 # enable structured exceptions for MSVC
